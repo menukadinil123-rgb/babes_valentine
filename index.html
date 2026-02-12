@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valentine 🖤</title>
+
+<style>
+  body{
+    margin:0;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:linear-gradient(135deg,#07070c,#16060f);
+    font-family:Georgia,serif;
+    color:white;
+    overflow:hidden;
+  }
+
+  /* Background petals */
+  #petals{position:fixed;inset:0;pointer-events:none;z-index:0;}
+  .petal{
+    position:absolute; top:-10vh;
+    width:12px; height:18px;
+    background:radial-gradient(circle at 30% 30%, rgba(190,0,0,.95), rgba(50,0,0,.95));
+    border-radius:60% 40%;
+    opacity:.7;
+    animation:fall linear infinite;
+    filter: blur(.15px);
+    box-shadow:0 0 16px rgba(139,0,0,.18);
+  }
+  @keyframes fall{ to{transform:translateY(120vh) rotate(25deg);} }
+
+  /* Expensive glass card */
+  .card{
+    position:relative;
+    width:min(980px,92vw);
+    padding:40px;
+    border-radius:30px;
+    background:rgba(20,20,30,0.85);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 0 90px rgba(139,0,0,.32), 0 24px 90px rgba(0,0,0,.55);
+    backdrop-filter:blur(14px);
+    z-index:2;
+    overflow:hidden;
+  }
+
+  /* Heartbeat aura */
+  .pulseAura{
+    position:absolute; inset:-60px;
+    border-radius:30px;
+    background:radial-gradient(circle,rgba(139,0,0,.25),transparent 60%);
+    filter:blur(20px);
+    animation:beat 2.6s infinite;
+    pointer-events:none;
+    opacity:.55;
+    z-index:0;
+  }
+  .pulseOff{opacity:0;animation:none;}
+  .pulseFinal{
+    animation-duration:1.8s !important;
+    opacity:.90 !important;
+    background:radial-gradient(circle,rgba(192,0,43,.30),transparent 62%) !important;
+    filter:blur(16px) !important;
+  }
+  @keyframes beat{
+    0%{transform:scale(1);opacity:.28}
+    20%{transform:scale(1.05);opacity:.70}
+    40%{transform:scale(1);opacity:.30}
+    60%{transform:scale(1.08);opacity:.88}
+    100%{transform:scale(1);opacity:.28}
+  }
+
+  /* keep content above glow */
+  .content{position:relative;z-index:3;}
+
+  /* Pages */
+  .page{display:none;text-align:center;}
+  .page.active{display:block; animation:fade .45s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+
+  button{
+    padding:12px 22px;
+    margin:10px;
+    border-radius:30px;
+    border:1px solid darkred;
+    background:black;
+    color:white;
+    cursor:pointer;
+    font-weight:bold;
+    transition:transform .15s ease, box-shadow .2s ease, background .2s ease;
+  }
+  button:hover{background:darkred; box-shadow:0 0 24px rgba(139,0,0,.25); transform:scale(1.03);}
+  button:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;}
+
+  input{
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,.18);
+    background:black;
+    color:white;
+    outline:none;
+  }
+
+  /* glowing text animation */
+  .glowText{
+    text-shadow:
+      0 0 8px rgba(255,255,255,.08),
+      0 0 18px rgba(139,0,0,.35),
+      0 0 42px rgba(139,0,0,.22);
+    animation: glowPulse 2.6s ease-in-out infinite;
+  }
+  @keyframes glowPulse{
+    0%,100%{
+      text-shadow:
+        0 0 8px rgba(255,255,255,.08),
+        0 0 18px rgba(139,0,0,.30),
+        0 0 42px rgba(139,0,0,.18);
+      filter: brightness(1);
+    }
+    50%{
+      text-shadow:
+        0 0 10px rgba(255,255,255,.10),
+        0 0 26px rgba(192,0,43,.48),
+        0 0 60px rgba(192,0,43,.28);
+      filter: brightness(1.06);
+    }
+  }
+
+  /* Cinematic Intro Overlay */
+  #introOverlay{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,.95);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    z-index:999;
+    letter-spacing:2px;
+  }
+  #introText{
+    font-size:clamp(26px,4vw,44px);
+  }
+
+  /* Gallery */
+  .gallery{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+    gap:15px;
+    margin-top:20px;
+  }
+  .gallery img{
+    width:100%;
+    height:170px;
+    object-fit:cover;
+    border-radius:15px;
+    cursor:pointer;
+    transition:transform .2s ease;
+  }
+  .gallery img:hover{transform:translateY(-4px) scale(1.02);}
+
+  /* Popup */
+  .popup{
+    position:fixed;inset:0;background:rgba(0,0,0,.92);
+    display:flex;align-items:center;justify-content:center;
+    z-index:999;
+    padding:14px;
+  }
+  .popup img{max-width:90%;max-height:80%;border-radius:14px;}
+  .popup .hint{color:rgba(255,255,255,.6);font-size:13px;margin-top:10px;text-align:center;}
+
+  /* Progress bar */
+  .progressBox{
+    margin:18px auto 0;
+    max-width:720px;
+    text-align:left;
+    background:rgba(0,0,0,.22);
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:16px;
+    padding:12px 14px;
+    box-shadow:0 0 26px rgba(139,0,0,.10);
+  }
+  .progressTop{
+    display:flex;justify-content:space-between;align-items:center;
+    gap:10px;margin-bottom:10px;font-size:13px;opacity:.86;
+  }
+  .bar{width:100%;height:12px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden;}
+  .fill{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg, rgba(139,0,0,.85), rgba(192,0,43,.85));
+    border-radius:999px;
+    transition:width 500ms ease;
+  }
+
+  /* Bucket hub cards */
+  .bucketWrap{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:14px;
+    margin-top:18px;
+    text-align:left;
+  }
+  @media (max-width:900px){ .bucketWrap{grid-template-columns:1fr;} }
+  .bucketCard{
+    background:rgba(0,0,0,.25);
+    border:1px solid rgba(255,255,255,.10);
+    border-radius:18px;
+    padding:14px;
+    box-shadow:0 0 28px rgba(139,0,0,.12);
+  }
+  .bucketCard h3{margin:0 0 10px; letter-spacing:1px;}
+  .status{font-size:13px;opacity:.75;margin-top:6px;}
+  .done{color:#7CFFB2;opacity:1;font-weight:700;}
+
+  /* Floating hearts layer (final page only) */
+  #heartsLayer{
+    position:fixed; inset:0;
+    pointer-events:none;
+    z-index:1;
+    display:none;
+  }
+  .heart{
+    position:absolute;
+    bottom:-8vh;
+    width:16px;
+    height:16px;
+    transform: rotate(45deg);
+    opacity:0;
+    animation: floatUp linear forwards;
+    filter: drop-shadow(0 0 10px rgba(192,0,43,.25));
+  }
+  .heart:before, .heart:after{
+    content:"";
+    position:absolute;
+    width:16px;
+    height:16px;
+    background: rgba(192,0,43,.85);
+    border-radius:50%;
+  }
+  .heart:before{ left:-8px; top:0; }
+  .heart:after { left:0; top:-8px; }
+  .heart{ background: rgba(192,0,43,.85); }
+  @keyframes floatUp{
+    0%   { transform: translateY(0) translateX(0) rotate(45deg) scale(.8); opacity:0; }
+    10%  { opacity:.55; }
+    60%  { opacity:.30; }
+    100% { transform: translateY(-115vh) translateX(var(--drift)) rotate(45deg) scale(1.25); opacity:0; }
+  }
+
+  /* Typewriter */
+  #typeText{
+    white-space:pre-wrap;
+    font-size:18px;
+    line-height:1.65;
+    max-width:820px;
+    margin:0 auto;
+    opacity:0;
+    transition:opacity .8s ease;
+  }
+  #typeText.show{opacity:1;}
+
+  ul{max-width:740px; margin:16px auto 0; text-align:left;}
+  li{margin:8px 0; opacity:.92;}
+</style>
+</head>
+
+<body>
+  <div id="petals"></div>
+  <div id="heartsLayer"></div>
+
+  <!-- Cinematic Intro Overlay -->
+  <div id="introOverlay">
+    <div>
+      <div id="introText" class="glowText"></div>
+      <div style="font-size:14px;margin-top:10px;opacity:.6;">tap anywhere to begin</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="pulseAura pulseOff" id="pulseAura"></div>
+
+    <div class="content">
+
+      <audio id="bgm" loop>
+        <source src="music.mp3" type="audio/mpeg">
+      </audio>
+
+      <audio id="kissSound">
+        <source src="kiss.mp3" type="audio/mpeg">
+      </audio>
+
+      <!-- PAGE 0: PASSWORD -->
+      <div id="page0" class="page active">
+        <h1 class="glowText">🔒 enter the secret</h1>
+        <p style="opacity:.78;">hint: the thing we love to do 😌</p>
+        <input type="password" id="pw" placeholder="password">
+        <div>
+          <button onclick="checkPassword()">unlock</button>
+        </div>
+        <p id="error" style="color:#ff5c5c;font-weight:700;"></p>
+      </div>
+
+      <!-- PAGE 1 -->
+      <div id="page1" class="page">
+        <h1 class="glowText">hi babeeeee 🖤</h1>
+        <button onclick="showPage('page2')">lets go</button>
+      </div>
+
+      <!-- PAGE 2: YES/NO -->
+      <div id="page2" class="page">
+        <h1 class="glowText">wan be my valnetine? 🥀</h1>
+        <button id="yesBtn" onclick="yesClick()">YES</button>
+        <button onclick="noClick()">NO</button>
+        <p id="noMsg" style="opacity:.75;"></p>
+      </div>
+
+      <!-- PAGE 3 -->
+      <div id="page3" class="page">
+        <h1 class="glowText">yesssss 🖤</h1>
+        <p style="opacity:.78;">i know you would me valentine</p>
+        <button onclick="showPage('page4hub')">next</button>
+      </div>
+
+      <!-- PAGE 4 HUB -->
+      <div id="page4hub" class="page">
+        <h1 class="glowText">choose a bucket 🕯️</h1>
+        <p style="opacity:.72;">finish all 3… then the final page unlocks.</p>
+
+        <div class="progressBox">
+          <div class="progressTop">
+            <div id="progressLabel">Progress: 0/3 completed</div>
+            <div id="progressPercent">0%</div>
+          </div>
+          <div class="bar"><div class="fill" id="progressFill"></div></div>
+        </div>
+
+        <div class="bucketWrap">
+          <div class="bucketCard">
+            <h3>🪣 memories we had</h3>
+            <p style="opacity:.8;margin:0;">photos + captions</p>
+            <div class="status" id="stMem">not finished</div>
+            <button onclick="openBucket('mem')">open</button>
+          </div>
+
+          <div class="bucketCard">
+            <h3>🪣 thing i love most about you</h3>
+            <p style="opacity:.8;margin:0;">sweet list</p>
+            <div class="status" id="stLove">not finished</div>
+            <button onclick="openBucket('love')">open</button>
+          </div>
+
+          <div class="bucketCard">
+            <h3>🪣 things i want to do together</h3>
+            <p style="opacity:.8;margin:0;">future plans</p>
+            <div class="status" id="stFuture">not finished</div>
+            <button onclick="openBucket('future')">open</button>
+          </div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <button id="finalUnlockBtn" disabled onclick="goFinal()">final page (locked)</button>
+        </div>
+      </div>
+
+      <!-- BUCKET 1: MEMORIES -->
+      <div id="page4mem" class="page">
+        <h2 class="glowText">memories 🖤</h2>
+        <p style="opacity:.75;">tap a photo to open it</p>
+
+        <div class="gallery">
+          <img src="images/memory1.jpg" onclick="openPopup(this.src, 'Gampaha Leopards — the first time we became “us.” 🖤')">
+          <img src="images/memory2.jpg" onclick="openPopup(this.src, 'Leesons Hospital — strange place… perfect person. 😌')">
+          <img src="images/memory3.jpg" onclick="openPopup(this.src, 'Regal Film Hall — after your class, my favorite feeling.')">
+          <img src="images/memory4.jpg" onclick="openPopup(this.src, 'OGF — full day together… kisses, hugs… and a little trouble too 😏')">
+          <img src="images/memory5.jpg" onclick="openPopup(this.src, 'Cinnamon Grand — your sister’s birthday… you looked unreal. ✨')">
+          <img src="images/memory6.jpg" onclick="openPopup(this.src, 'Land of Kings — another chapter, deeper than the last. 👑')">
+          <img src="images/memory7.jpg" onclick="openPopup(this.src, 'Chives — meeting your mom… future energy. 🖤')">
+        </div>
+
+        <button onclick="finishBucket('mem')">done → back</button>
+      </div>
+
+      <!-- BUCKET 2: LOVE -->
+      <div id="page4love" class="page">
+        <h2 class="glowText">thing i love most about you 🥀</h2>
+        <ul>
+          <li>ඔයාගේ හිනාව… (මට calm එකක්)</li>
+          <li>ඔයාගේ caring එක</li>
+          <li>ඔයාගේ voice එක</li>
+          <li>ඔයා මාව “chosen” කරලා වගේ feel කරවන එක</li>
+          <li>ඔයාගේ eyes… (මාව ඉන්න තැනම නවත්තනවා)</li>
+        </ul>
+        <button onclick="finishBucket('love')">done → back</button>
+      </div>
+
+      <!-- BUCKET 3: FUTURE -->
+      <div id="page4future" class="page">
+        <h2 class="glowText">things i want to do with you 🕯️</h2>
+        <ul>
+          <li>එකට trips යන්න</li>
+          <li>එකට late-night walks + long talks</li>
+          <li>එකට uni යන්න</li>
+          <li>එකට build කරමු අපේ future එක</li>
+          <li>එකට marry වෙලා… ළමයි හදලා… වයසට යමු</li>
+        </ul>
+        <button onclick="finishBucket('future')">done → back</button>
+      </div>
+
+      <!-- FINAL PAGE -->
+      <div id="page5" class="page">
+        <h1 class="glowText">for you. always 🖤</h1>
+        <p id="typeText" class="glowText"></p>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+/* ===== Petals base (always) ===== */
+function createPetal(durationMin, durationMax){
+  var p=document.createElement("div");
+  p.className="petal";
+  p.style.left=Math.random()*100+"vw";
+  var dur=(durationMin + Math.random()*(durationMax-durationMin));
+  p.style.animationDuration=dur+"s";
+  p.style.opacity=(0.35+Math.random()*0.45);
+  document.getElementById("petals").appendChild(p);
+  setTimeout(function(){ if(p && p.parentNode) p.parentNode.removeChild(p); }, 18000);
+}
+setInterval(function(){ createPetal(6,12); }, 800);
+
+/* Burst petals for 3 seconds after confession finishes */
+function petalBurstFor3s(){
+  var burstTimer=setInterval(function(){
+    createPetal(3.5,6.5);
+    createPetal(3.5,6.5);
+  }, 140);
+  setTimeout(function(){ clearInterval(burstTimer); }, 3000);
+}
+
+/* ===== Floating hearts (final page only) ===== */
+var heartsTimer=null;
+function startHearts(){
+  var layer=document.getElementById("heartsLayer");
+  layer.style.display="block";
+  if(heartsTimer) return;
+
+  heartsTimer=setInterval(function(){
+    var h=document.createElement("div");
+    h.className="heart";
+    h.style.left=(Math.random()*100)+"vw";
+    h.style.setProperty("--drift", ((Math.random()*120)-60) + "px");
+    h.style.animationDuration=(6+Math.random()*5)+"s";
+    layer.appendChild(h);
+    setTimeout(function(){ if(h && h.parentNode) h.parentNode.removeChild(h); }, 12000);
+  }, 260);
+}
+function stopHearts(){
+  var layer=document.getElementById("heartsLayer");
+  layer.style.display="none";
+  if(heartsTimer){ clearInterval(heartsTimer); heartsTimer=null; }
+  while(layer.firstChild) layer.removeChild(layer.firstChild);
+}
+function heartsToPetals3s(){
+  stopHearts();
+  petalBurstFor3s();
+  setTimeout(function(){ startHearts(); }, 3200);
+}
+
+/* ===== Page switching ===== */
+function showPage(id){
+  if(id !== "page5") stopHearts();
+  var pages=document.getElementsByClassName("page");
+  for(var i=0;i<pages.length;i++){ pages[i].className="page"; }
+  document.getElementById(id).className="page active";
+}
+
+/* ===== Cinematic intro ===== */
+var introLine="Tonight… it’s just us.";
+function showIntro(){
+  var overlay=document.getElementById("introOverlay");
+  overlay.style.display="flex";
+  typeIntro();
+  overlay.onclick=function(){ overlay.style.display="none"; };
+}
+function typeIntro(){
+  var el=document.getElementById("introText");
+  el.innerHTML="";
+  var i=0;
+  function tick(){
+    el.innerHTML=introLine.substring(0,i);
+    i++;
+    if(i<=introLine.length){ setTimeout(tick,50); }
+  }
+  tick();
+}
+
+/* ===== Password + start music ===== */
+function checkPassword(){
+  if(document.getElementById("pw").value==="sex"){
+    document.getElementById("error").innerHTML="";
+    document.getElementById("pulseAura").className="pulseAura";
+    var bgm=document.getElementById("bgm");
+    bgm.volume=.35;
+    try{ bgm.play(); }catch(e){}
+    showIntro();
+    showPage("page1");
+  }else{
+    document.getElementById("error").innerHTML="wrong password 🖤";
+  }
+}
+
+/* ===== YES/NO grow ===== */
+var scale=1;
+function noClick(){
+  scale+=0.2; if(scale>3.2) scale=3.2;
+  document.getElementById("yesBtn").style.transform="scale("+scale+")";
+  document.getElementById("noMsg").innerHTML="press YES 😌";
+}
+function yesClick(){ showPage("page3"); }
+
+/* ===== Popup gallery ===== */
+function openPopup(src, caption){
+  var div=document.createElement("div");
+  div.className="popup";
+  div.innerHTML="<div style='text-align:center;'>" +
+      "<img src='"+src+"'>" +
+      "<div class='hint' style='margin-top:10px;'>"+caption+"</div>" +
+      "<div class='hint' style='margin-top:8px;'>tap anywhere to close</div>" +
+    "</div>";
+  div.onclick=function(){ div.remove(); };
+  document.body.appendChild(div);
+}
+
+/* ===== Bucket hub logic + progress ===== */
+var doneMem=false, doneLove=false, doneFuture=false;
+
+function openBucket(which){
+  if(which==="mem") showPage("page4mem");
+  if(which==="love") showPage("page4love");
+  if(which==="future") showPage("page4future");
+}
+
+function finishBucket(which){
+  if(which==="mem") doneMem=true;
+  if(which==="love") doneLove=true;
+  if(which==="future") doneFuture=true;
+
+  updateBucketStatus();
+  showPage("page4hub");
+}
+
+function updateProgressBar(){
+  var completed=(doneMem?1:0)+(doneLove?1:0)+(doneFuture?1:0);
+  var percent=Math.round((completed/3)*100);
+
+  document.getElementById("progressLabel").innerHTML="Progress: "+completed+"/3 completed";
+  document.getElementById("progressPercent").innerHTML=percent+"%";
+  document.getElementById("progressFill").style.width=percent+"%";
+}
+
+function updateBucketStatus(){
+  var stMem=document.getElementById("stMem");
+  var stLove=document.getElementById("stLove");
+  var stFuture=document.getElementById("stFuture");
+  var btn=document.getElementById("finalUnlockBtn");
+
+  stMem.innerHTML=doneMem ? "✓ finished" : "not finished";
+  stLove.innerHTML=doneLove ? "✓ finished" : "not finished";
+  stFuture.innerHTML=doneFuture ? "✓ finished" : "not finished";
+
+  stMem.className=doneMem ? "status done" : "status";
+  stLove.className=doneLove ? "status done" : "status";
+  stFuture.className=doneFuture ? "status done" : "status";
+
+  updateProgressBar();
+
+  if(doneMem && doneLove && doneFuture){
+    btn.disabled=false;
+    btn.innerHTML="final page";
+  }else{
+    btn.disabled=true;
+    btn.innerHTML="final page (locked)";
+  }
+}
+
+/* ===== Final Sinhala Love Letter ===== */
+var LOVE_LETTER =
+"මැණිකේ… මේ ලෝකෙ මගේ ජීවිතේ වැඩියෙන්ම ආදරේ කරන්නේ ඔයාට. 🖤\n" +
+"මගේ හුස්මත් ඔයා.\n\n" +
+"සූදු… මේ ලෝකෙ කවුරු නැත්තත් මම ඉන්නවා ඔයා එක්ක.\n" +
+"පලෙන්න ආදරෙයි අපි දෙන්නා…\n\n" +
+"එකට ලොකු වෙමු.\n" +
+"එකට marry කරමු.\n" +
+"එකට ළමයි හදමු.\n" +
+"එකට වයසට යමු.\n" +
+"ජීවිතේ හැමදේම එකට විඳිමු.\n" +
+"අපේ future එක එකට හදමු, රත්තරන්. 🥀\n\n" +
+"මගේ බබී… මම ඔයාට ගොඩාරියක් ආදරෙයි.\n" +
+"මේ ලෝකෙ ලස්සන පෙන්නම් බබී…\n" +
+"මම ඔයාට godaariyak ආදරෙයි. 🖤\n\n" +
+"O/L වලින් ඔයා අනිවාරෙන්ම හොඳ result එකක් දානවා.\n" +
+"එක ඉවර උනාම එන්න මගේ ලඟට…\n" +
+"මට වඩා දෙන්න… මාව බදාගන්න… ummh එකක් දෙන්න. 😌\n\n" +
+"ඊට පස්සේ එකට uni යමු.\n" +
+"එකට හැමදේම කරමු.\n" +
+"ජීවිතේ හැමදේම එකට විඳිමු, රත්තරන්.\n\n" +
+"මගේ මැණිකේ… මම ඔයාට පලෙන්නම ආදරෙයි. 🖤\n\n" +
+"— your bbh 🖤";
+
+var ti=0;
+var typedOnce=false;
+
+function goFinal(){
+  showPage("page5");
+  document.getElementById("pulseAura").className="pulseAura pulseFinal";
+  startHearts();
+  if(!typedOnce){
+    typedOnce=true;
+    typeLove();
+  }
+}
+
+function typeLove(){
+  var el=document.getElementById("typeText");
+  el.innerHTML="";
+  el.className="glowText show";
+  ti=0;
+
+  function tick(){
+    el.innerHTML=LOVE_LETTER.substring(0,ti);
+    ti++;
+    if(ti<=LOVE_LETTER.length){
+      var ch=LOVE_LETTER.charAt(ti-1);
+      var delay=(ch=="\n") ? 220 : ((ch=="." || ch=="," ) ? 110 : 35);
+      setTimeout(tick, delay);
+    }else{
+      var kiss=document.getElementById("kissSound");
+      try{ kiss.volume=0.6; kiss.currentTime=0; kiss.play(); }catch(e){}
+      heartsToPetals3s();
+    }
+  }
+  tick();
+}
+
+/* init hub status */
+updateBucketStatus();
+</script>
+
+</body>
+</html>
